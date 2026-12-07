@@ -21,7 +21,6 @@ $sqlOrder = "
         o.Status,
         c.CustomerName,
         c.ContactName,
-        c.Phone,
         c.Address,
         c.City,
         c.PostalCode,
@@ -437,13 +436,6 @@ require_once '/var/www/src/includes/admin/navbar.php';
                         <strong>Người liên hệ:</strong>
                         <?= htmlspecialchars(
                             $order['ContactName'] ?? ''
-                        ) ?>
-                    </p>
-
-                    <p>
-                        <strong>Điện thoại:</strong>
-                        <?= htmlspecialchars(
-                            $order['Phone'] ?? ''
                         ) ?>
                     </p>
 
