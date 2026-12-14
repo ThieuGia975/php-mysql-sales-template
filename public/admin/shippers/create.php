@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 require_once __DIR__ . '/../../../src/config/database.php';
 
@@ -12,6 +13,7 @@ if (!isset($conn) || !($conn instanceof mysqli)) {
 
 // Xử lý biểu mẫu
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
     $shipperName = trim($_POST['ShipperName'] ?? '');
     $phone = trim($_POST['Phone'] ?? '');
 
@@ -48,21 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>Thêm đơn vị vận chuyển</title>
-
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-</head>
-
-<body class="bg-light">
+<?php $pageTitle = 'Thêm đơn vị vận chuyển'; require_once '/var/www/src/includes/admin/header.php'; require_once '/var/www/src/includes/admin/navbar.php'; ?>
 <div class="container py-5">
     <div class="card shadow-sm mx-auto" style="max-width: 650px;">
         <div class="card-header bg-success text-white">
@@ -88,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="POST" action="">
+<?= csrf_field() ?>
                 <div class="mb-3">
                     <label for="ShipperName" class="form-label">
                         Tên người giao hàng
@@ -147,5 +136,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
 </div>
-</body>
-</html>
+<?php require_once '/var/www/src/includes/admin/footer.php'; ?>

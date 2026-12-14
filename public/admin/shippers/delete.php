@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 require_once __DIR__ . '/../../../src/config/database.php';
 
@@ -6,6 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: /admin/shippers/index.php');
     exit;
 }
+verify_csrf();
 
 // Lấy mã đơn vị vận chuyển
 $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);

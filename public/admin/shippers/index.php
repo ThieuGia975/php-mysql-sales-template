@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 require_once __DIR__ . '/../../../src/config/database.php';
 
@@ -44,21 +45,7 @@ $noticeType = in_array($msg, ['not_found', 'invalid_id', 'delete_error'], true)
     : 'success';
 ?>
 
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>Quản lý giao hàng</title>
-
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
-</head>
-
-<body class="bg-light">
+<?php $pageTitle = 'Quản lý vận chuyển'; require_once '/var/www/src/includes/admin/header.php'; require_once '/var/www/src/includes/admin/navbar.php'; ?>
 
 <div class="container py-4">
 
@@ -140,6 +127,7 @@ $noticeType = in_array($msg, ['not_found', 'invalid_id', 'delete_error'], true)
                                                     method="POST"
                                                     onsubmit="return confirm('Bạn có chắc chắn muốn xóa đơn vị vận chuyển này?');"
                                                 >
+<?= csrf_field() ?>
                                                     <input
                                                         type="hidden"
                                                         name="id"
@@ -183,7 +171,6 @@ $noticeType = in_array($msg, ['not_found', 'invalid_id', 'delete_error'], true)
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-</body>
-</html>
+
+<?php require_once '/var/www/src/includes/admin/footer.php'; ?>
