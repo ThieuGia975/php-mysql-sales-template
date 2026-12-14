@@ -1,0 +1,113 @@
+.site-footer {
+    background: #f5f5f7;
+    padding: 52px max(5vw, 24px) 22px;
+}
+
+.footer-main {
+    max-width: 1200px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 50px;
+    padding-bottom: 45px;
+}
+
+.footer-main > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.footer-main p,
+.footer-main span,
+.footer-main a {
+    color: #6e6e73;
+    font-size: 0.85rem;
+}
+
+.footer-main strong {
+    margin-bottom: 8px;
+}
+
+.brand-light {
+    color: #1d1d1f !important;
+}
+
+.footer-bottom {
+    max-width: 1200px;
+    margin: auto;
+    padding-top: 18px;
+    border-top: 1px solid #dedee3;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    color: #86868b;
+    font-size: 0.75rem;
+}
+
+.chat-assistant {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 90;
+}
+
+.chat-launcher {
+    width: 54px;
+    height: 54px;
+    border: 0;
+    border-radius: 50%;
+    background: #0071e3;
+    color: white;
+    font-size: 1.5rem;
+    box-shadow: 0 8px 24px rgba(0, 113, 227, 0.3);
+}
+
+.chat-panel {
+    display: none;
+    position: absolute;
+    right: 0;
+    bottom: 68px;
+    width: 290px;
+    padding: 18px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.18);
+    border: 1px solid #eee;
+}
+
+.chat-panel.is-open {
+    display: block;
+}
+
+.chat-panel-head {
+    display: grid;
+    gap: 3px;
+    margin-bottom: 12px;
+}
+
+.chat-panel-head span {
+    font-size: 0.72rem;
+    color: var(--ds-muted);
+}
+
+.chat-panel > button:not(.chat-launcher) {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 9px 10px;
+    margin: 6px 0;
+    border: 1px solid #e5e5ea;
+    border-radius: 10px;
+    background: #f8f8fa;
+    font-size: 0.8rem;
+}
+
+.chat-answer {
+    margin-top: 12px;
+    padding: 12px;
+    background: #eef5ff;
+    border-radius: 10px;
+    font-size: 0.8rem;
+}
