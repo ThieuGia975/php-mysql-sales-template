@@ -1,103 +1,75 @@
+
 <?php
+require_once __DIR__ . '/../../config/app.php';
 
-$cartCount = array_sum(
-    $_SESSION['cart'] ?? []
-);
-
-$isLoggedIn = isset($_SESSION['customer_id']);
-
-$customerName =
-    $_SESSION['customer_name'] ?? '';
+$cartCount = array_sum($_SESSION['cart'] ?? []);
+$logged = !empty($_SESSION['customer_id']);
+$customerName = $_SESSION['customer_name'] ?? '';
 ?>
 
-<nav class="navbar navbar-expand-lg bg-dark navbar-dark">
+<header class="site-header">
+    <nav class="site-nav container">
 
-    <div class="container">
-
-        <a class="navbar-brand" href="/">
-            Sales Management
+        <a class="brand-mark" href="/">
+            <span>commerce</span>
         </a>
 
-        <button
-            class="navbar-toggler"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#frontendNavbar"
-        >
-            <span class="navbar-toggler-icon"></span>
+        <button class="mobile-nav-toggle"
+                type="button"
+                aria-label="Mở menu"
+                aria-expanded="false"
+                data-nav-toggle>
+            ☰
         </button>
 
-        <div
-            class="collapse navbar-collapse"
-            id="frontendNavbar"
-        >
+        <div class="site-nav-links" data-nav-menu>
 
-            <ul class="navbar-nav">
+            <a href="/">Trang chủ</a>
 
-                <li class="nav-item">
-                    <a class="nav-link" href="/">
-                        Trang chủ
-                    </a>
-                </li>
+            <a href="/products.php">Sản phẩm</a>
 
-                <li class="nav-item">
-                    <a class="nav-link" href="/products.php">
-                        Sản phẩm
-                    </a>
-                </li>
+            <?php if ($logged): ?>
 
-                <div class="d-flex gap-2">
+                <a href="/wishlist.php">Yêu thích</a>
 
-                    <a
-                        class="btn btn-outline-light btn-sm"
-                        href="/cart.php"
-                    >
-                        Giỏ hàng (<?= (int) $cartCount ?>)
-                    </a>
+                <a href="/orders.php">Đơn hàng</a>
 
-                    <a
-                        class="btn btn-outline-light btn-sm"
-                        href="/admin/"
-                    >
-                        Quản trị
-                    </a>
-                    <?php if ($isLoggedIn): ?>
+            <?php endif; ?>
 
-                        <span class="text-light">
-                            <?= htmlspecialchars($customerName) ?>
-                        </span>
-
-                        <a
-                            class="btn btn-outline-light btn-sm"
-                            href="/logout.php"
-                        >
-                            Đăng xuất
-                        </a>
-
-                    <?php else: ?>
-
-                        <a
-                            class="btn btn-outline-light btn-sm"
-                            href="/register.php"
-                        >
-                            Đăng ký
-                        </a>
-
-                        <a
-                            class="btn btn-outline-light btn-sm"
-                            href="/login.php"
-                        >
-                            Đăng nhập
-                        </a>
-
-                    <?php endif; ?>
-
-                </div>
-
-            </ul>
+            <a href="/cart.php">
+                Giỏ hàng
+                <span class="cart-count">
+                    <?= (int)$cartCount ?>
+                </span>
+            </a>
 
         </div>
 
-    </div>
+        <div class="site-nav-account">
 
-</nav>
+            <?php if ($logged): ?>
+
+                <span class="nav-greeting">
+                    Xin chào, <a href="/account.php"><?= e($customerName) ?></a>
+                </span>
+
+                <a class="nav-pill" href="/logout.php">
+                    Đăng xuất
+                </a>
+
+            <?php else: ?>
+
+                <a class="nav-login" href="/login.php">
+                    Đăng nhập
+                </a>
+
+                <a class="nav-pill" href="/register.php">
+                    Tạo tài khoản
+                </a>
+
+            <?php endif; ?>
+
+        </div>
+
+    </nav>
+</header>
