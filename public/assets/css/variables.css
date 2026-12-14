@@ -1,0 +1,16 @@
+:root{
+ --ds-white:#fff;
+ --ds-black:#111;
+ --ds-text:#1d1d1f;
+ --ds-muted:#6e6e73;
+ --ds-subtle:#86868b;
+ --ds-surface:#fff;
+ --ds-soft:#f5f5f7;
+ --ds-border:#d2d2d7;
+ --ds-primary:#0071e3;
+ --ds-primary-dark:#005bb5;
+ --ds-radius:18px;
+ --ds-radius-lg:28px;
+ --ds-shadow:0 12px 36px rgba(0,0,0,.07);
+ --ds-font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+}
