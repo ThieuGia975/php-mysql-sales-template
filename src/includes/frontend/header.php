@@ -3,19 +3,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
 
-    <title>
-        <?= htmlspecialchars($pageTitle ?? 'Sales Management') ?>
-    </title>
+    <title><?= htmlspecialchars($pageTitle ?? 'Sales Management', ENT_QUOTES, 'UTF-8') ?></title>
 
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/assets/css/main.css?v=2.0.0" rel="stylesheet">
 
-    <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js">
-    </script>
-</head>
-
-<body>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="/assets/js/main.js?v=2.0.0" defer></script>
+<link rel="stylesheet" href="/assets/css/store-v3.css?v=3"></head>
+<body class="ds-store">
