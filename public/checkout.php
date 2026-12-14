@@ -1,20 +1,15 @@
 <?php
 
-require_once '/var/www/src/config/session.php';
+require_once '/var/www/src/config/app.php';
 require_once '/var/www/src/config/database.php';
 
-$pageTitle = 'Đặt hàng';
-
-// 1. Lấy và kiểm tra giỏ hàng
 $cart = $_SESSION['cart'] ?? [];
 
-if (empty($cart)) {
-    header('Location: /cart.php');
-    exit;
+if (!$cart) {
+    redirect('/cart.php');
 }
 
-// 2. Khởi tạo dữ liệu khách hàng và xác định trạng thái đăng nhập
-$isLoggedIn = isset($_SESSION['customer_id']);
+$isLoggedIn = is_customer_logged_in();
 
 $customerID = null;
 $customerName = '';
@@ -24,494 +19,872 @@ $address = '';
 $errorMessage = '';
 
 if ($isLoggedIn) {
+
     $customerID = (int) $_SESSION['customer_id'];
 
-    $sqlCustomerAccount = "
-        SELECT CustomerID, CustomerName, Email, Phone, Address
-        FROM customers
-        WHERE CustomerID = ?
-          AND Email IS NOT NULL
-    ";
+    $s = $conn->prepare("
+        SELECT
+            CustomerID,
+            CustomerName,
+            Email,
+            Phone,
+            Address
+        FROM
+            customers
+        WHERE
+            CustomerID = ?
+            AND Email IS NOT NULL
+    ");
 
-    $stmtCustomerAccount = $conn->prepare($sqlCustomerAccount);
-    $stmtCustomerAccount->bind_param('i', $customerID);
-    $stmtCustomerAccount->execute();
+    $s->bind_param('i', $customerID);
 
-    $customerResult = $stmtCustomerAccount->get_result();
-    $customer = $customerResult->fetch_assoc();
+    $s->execute();
 
-    $customerResult->free();
-    $stmtCustomerAccount->close();
+    $customer = $s->get_result()->fetch_assoc();
+
+    /* Kiem tra tai khoan ton tai */
 
     if (!$customer) {
-        unset($_SESSION['customer_id'], $_SESSION['customer_name']);
-        header('Location: /login.php');
-        exit;
+
+        unset(
+            $_SESSION['customer_id'],
+            $_SESSION['customer_name']
+        );
+
+        redirect('/login.php');
+
     }
 
-    $customerName = $customer['CustomerName'] ?? '';
-    $email = $customer['Email'] ?? '';
+    /* Lay thong tin khach hang */
+
+    $customerName = $customer['CustomerName'];
+    $email = $customer['Email'];
     $phone = $customer['Phone'] ?? '';
     $address = $customer['Address'] ?? '';
+
 }
 
-// 3. Lấy chi tiết sản phẩm trong giỏ hàng
-function getCartItems($conn, $cart)
+function checkout_cart(mysqli $conn, array $cart): array
 {
-    $items = [];
-    $total = 0;
 
-    $sql = "
+    $items = [];
+    $total = 0.0;
+
+    $stmt = $conn->prepare("
         SELECT
             p.ProductID,
-            p.ProductCode,
             p.ProductName,
             p.Price,
             p.StockQuantity,
+
             (
-                SELECT pi.ImageFile
+                SELECT ImageFile
                 FROM product_images pi
                 WHERE pi.ProductID = p.ProductID
                   AND pi.IsPrimary = 1
                 LIMIT 1
-            ) AS ImageFile
+            ) ImageFile
+
         FROM products p
+
         WHERE p.ProductID = ?
           AND p.IsActive = 1
-    ";
+    ");
 
-    $stmt = $conn->prepare($sql);
+    /* Duyet danh sach san pham trong gio hang */
 
-    foreach ($cart as $productID => $quantity) {
-        $productID = (int) $productID;
-        $quantity = (int) $quantity;
+    foreach ($cart as $id => $qty) {
 
-        if ($productID <= 0 || $quantity <= 0) {
+        $id = (int) $id;
+        $qty = (int) $qty;
+
+        if ($id <= 0 || $qty <= 0) {
             continue;
         }
 
-        $stmt->bind_param('i', $productID);
+        $stmt->bind_param('i', $id);
+
         $stmt->execute();
 
-        $result = $stmt->get_result();
-        $product = $result->fetch_assoc();
-        $result->free();
+        $p = $stmt->get_result()->fetch_assoc();
 
-        if (!$product) {
+        if (!$p) {
             continue;
         }
 
-        $product['Quantity'] = $quantity;
-        $product['Subtotal'] = (float) $product['Price'] * $quantity;
+        /* Tinh thanh tien tung san pham */
 
-        $total += $product['Subtotal'];
-        $items[] = $product;
+        $p['Quantity'] = $qty;
+
+        $p['Subtotal'] = (float) $p['Price'] * $qty;
+
+        $items[] = $p;
+
+        $total += $p['Subtotal'];
+
     }
 
     $stmt->close();
+
+    /* Tra ve ket qua gio hang */
 
     return [
         'items' => $items,
         'total' => $total
     ];
+
 }
 
-$cartData = getCartItems($conn, $cart);
+$cartData = checkout_cart($conn, $cart);
+
 $cartItems = $cartData['items'];
+
 $total = $cartData['total'];
 
-if (empty($cartItems)) {
-    header('Location: /cart.php');
-    exit;
+if (!$cartItems) {
+    redirect('/cart.php');
 }
 
-// 4. Xử lý xác nhận đặt hàng
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['place_order'])) {
-    // Lấy dữ liệu được gửi từ form, không đặt lại các biến về chuỗi rỗng
-    if ($isLoggedIn) {
+$coupon = null;
 
-        $phone =
-            trim($_POST['phone'] ?? '');
+$discount = 0.0;
 
-        $address =
-            trim($_POST['address'] ?? '');
+if (!empty($_SESSION['coupon_code'])) {
+
+    $code = $_SESSION['coupon_code'];
+
+    $s = $conn->prepare("
+        SELECT *
+        FROM coupons
+        WHERE Code = ?
+          AND IsActive = 1
+          AND (
+              StartsAt IS NULL
+              OR StartsAt <= NOW()
+          )
+          AND (
+              ExpiresAt IS NULL
+              OR ExpiresAt >= NOW()
+          )
+          AND (
+              UsageLimit IS NULL
+              OR UsedCount < UsageLimit
+          )
+    ");
+
+    $s->bind_param('s', $code);
+
+    $s->execute();
+
+    $coupon = $s->get_result()->fetch_assoc();
+
+    /* Kiem tra dieu kien ap dung ma giam gia */
+
+    if (
+        $coupon
+        && $total >= (float) $coupon['MinOrderAmount']
+    ) {
+
+        $discount = $coupon['DiscountType'] === 'percent'
+            ? $total * (float) $coupon['DiscountValue'] / 100
+            : (float) $coupon['DiscountValue'];
+
+        /* Gioi han muc giam gia toi da */
+
+        if ($coupon['MaxDiscount'] !== null) {
+
+            $discount = min(
+                $discount,
+                (float) $coupon['MaxDiscount']
+            );
+
+        }
+
+        $discount = min($discount, $total);
 
     } else {
 
-        $customerName =
-            trim($_POST['customer_name'] ?? '');
+        $coupon = null;
 
-        $phone =
-            trim($_POST['phone'] ?? '');
+        unset($_SESSION['coupon_code']);
 
-        $address =
-            trim($_POST['address'] ?? '');
     }
 
-    if ($customerName === '' || $phone === '' || $address === '') {
-        $errorMessage = 'Vui lòng nhập đầy đủ thông tin khách hàng.';
+}
+
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST'
+    && isset($_POST['place_order'])
+) {
+
+    verify_csrf();
+
+    if ($isLoggedIn) {
+
+        $phone = trim($_POST['phone'] ?? '');
+
+        $address = trim($_POST['address'] ?? '');
+
     } else {
-        $transactionStarted = false;
+
+        $customerName = trim($_POST['customer_name'] ?? '');
+
+        $email = trim($_POST['email'] ?? '');
+
+        $phone = trim($_POST['phone'] ?? '');
+
+        $address = trim($_POST['address'] ?? '');
+
+    }
+
+    if (
+        $customerName === ''
+        || $phone === ''
+        || $address === ''
+        || (
+            !$isLoggedIn
+            && !filter_var($email, FILTER_VALIDATE_EMAIL)
+        )
+    ) {
+
+        $errorMessage = 'Vui lòng nhập họ tên, email hợp lệ (nếu chưa đăng nhập), số điện thoại và địa chỉ.';
+
+    } else {
+
+        $started = false;
 
         try {
+
             $conn->begin_transaction();
-            $transactionStarted = true;
 
-            $orderItems = [];
-            $orderTotal = 0;
+            $started = true;
 
-            // Kiểm tra lại giá và tồn kho tại thời điểm đặt hàng
-            $sqlProduct = "
-                SELECT ProductID, ProductName, Price, StockQuantity
+            $lockedItems = [];
+
+            $subtotal = 0.0;
+
+            $lock = $conn->prepare("
+                SELECT
+                    ProductID,
+                    ProductName,
+                    Price,
+                    StockQuantity
                 FROM products
                 WHERE ProductID = ?
                   AND IsActive = 1
                 FOR UPDATE
-            ";
+            ");
 
-            $stmtProduct = $conn->prepare($sqlProduct);
+            foreach ($cart as $id => $qty) {
 
-            foreach ($cart as $productID => $quantity) {
-                $productID = (int) $productID;
-                $quantity = (int) $quantity;
+                $id = (int) $id;
 
-                if ($productID <= 0 || $quantity <= 0) {
-                    throw new Exception('Dữ liệu giỏ hàng không hợp lệ.');
-                }
+                $qty = (int) $qty;
 
-                $stmtProduct->bind_param('i', $productID);
-                $stmtProduct->execute();
+                /* Kiem tra gio hang hop le */
 
-                $productResult = $stmtProduct->get_result();
-                $product = $productResult->fetch_assoc();
-                $productResult->free();
+                if ($id <= 0 || $qty <= 0) {
 
-                if (!$product) {
-                    throw new Exception('Có sản phẩm không còn khả dụng.');
-                }
-
-                if ($quantity > (int) $product['StockQuantity']) {
                     throw new Exception(
-                        'Sản phẩm "' . $product['ProductName']
-                        . '" không đủ số lượng tồn kho.'
+                        'Giỏ hàng không hợp lệ.'
                     );
+
                 }
 
-                $unitPrice = (float) $product['Price'];
-                $subtotal = $unitPrice * $quantity;
-                $orderTotal += $subtotal;
+                $lock->bind_param('i', $id);
 
-                $orderItems[] = [
-                    'ProductID' => $productID,
-                    'Quantity' => $quantity,
-                    'UnitPrice' => $unitPrice
+                $lock->execute();
+
+                $p = $lock->get_result()->fetch_assoc();
+
+                /* Kiem tra san pham con kha dung */
+
+                if (!$p) {
+
+                    throw new Exception(
+                        'Một sản phẩm không còn khả dụng.'
+                    );
+
+                }
+
+                /* Kiem tra so luong ton kho */
+
+                if ($qty > (int) $p['StockQuantity']) {
+
+                    throw new Exception(
+                        'Sản phẩm '
+                        . $p['ProductName']
+                        . ' không đủ tồn kho.'
+                    );
+
+                }
+
+                /* Tinh lai thanh tien */
+
+                $line = (float) $p['Price'] * $qty;
+
+                $subtotal += $line;
+
+                $lockedItems[] = [
+                    'id' => $id,
+                    'qty' => $qty,
+                    'price' => (float) $p['Price']
                 ];
-}
- $stmtProduct->close();
-/*
- * 2. Xác định khách hàng.
- */
-if ($isLoggedIn) {
 
-    $sqlAccount = "
-        SELECT CustomerID
-        FROM customers
-        WHERE CustomerID = ?
-          AND Email IS NOT NULL
-        FOR UPDATE
-    ";
+            }
 
-    $stmtAccount =
-        $conn->prepare($sqlAccount);
+            $lock->close();
 
-    $stmtAccount->bind_param(
-        'i',
-        $customerID
-    );
+            if ($isLoggedIn) {
 
-    $stmtAccount->execute();
+                /* Cap nhat thong tin giao hang */
 
-    $accountResult =
-        $stmtAccount->get_result();
+                $up = $conn->prepare("
+                    UPDATE customers
+                    SET
+                        Phone = ?,
+                        Address = ?
+                    WHERE CustomerID = ?
+                ");
 
-    $account =
-        $accountResult->fetch_assoc();
+                $up->bind_param(
+                    'ssi',
+                    $phone,
+                    $address,
+                    $customerID
+                );
 
-    $accountResult->free();
-    $stmtAccount->close();
+                $up->execute();
 
-    if (!$account) {
-        throw new Exception(
-            'Tài khoản khách hàng không còn hợp lệ.'
-        );
+                $up->close();
+
+            } else {
+
+                /* Tao khach hang mua hang khong dang nhap */
+
+                $ins = $conn->prepare("
+                    INSERT INTO customers (
+                        CustomerName,
+                        Email,
+                        Phone,
+                        Address
+                    )
+                    VALUES (?, ?, ?, ?)
+                ");
+
+                $ins->bind_param(
+                    'ssss',
+                    $customerName,
+                    $email,
+                    $phone,
+                    $address
+                );
+
+                $ins->execute();
+
+                $customerID = $conn->insert_id;
+
+                $ins->close();
+
+            }
+
+            $discountNow = 0.0;
+
+            $couponNow = null;
+
+            if (!empty($_SESSION['coupon_code'])) {
+
+                $code = $_SESSION['coupon_code'];
+
+                $cs = $conn->prepare("
+                    SELECT *
+                    FROM coupons
+                    WHERE Code = ?
+                      AND IsActive = 1
+                      AND (
+                          StartsAt IS NULL
+                          OR StartsAt <= NOW()
+                      )
+                      AND (
+                          ExpiresAt IS NULL
+                          OR ExpiresAt >= NOW()
+                      )
+                      AND (
+                          UsageLimit IS NULL
+                          OR UsedCount < UsageLimit
+                      )
+                    FOR UPDATE
+                ");
+
+                $cs->bind_param('s', $code);
+
+                $cs->execute();
+
+                $couponNow = $cs->get_result()->fetch_assoc();
+
+                $cs->close();
+
+                /* Tinh lai muc giam gia */
+
+                if (
+                    $couponNow
+                    && (float) $subtotal >=
+                       (float) $couponNow['MinOrderAmount']
+                ) {
+
+                    $discountNow =
+                        $couponNow['DiscountType'] === 'percent'
+
+                        ? $subtotal
+                            * (float) $couponNow['DiscountValue']
+                            / 100
+
+                        : (float) $couponNow['DiscountValue'];
+
+                    /* Gioi han muc giam gia */
+
+                    if ($couponNow['MaxDiscount'] !== null) {
+
+                        $discountNow = min(
+                            $discountNow,
+                            (float) $couponNow['MaxDiscount']
+                        );
+
+                    }
+
+                    $discountNow = min(
+                        $discountNow,
+                        $subtotal
+                    );
+
+                } else {
+
+                    $couponNow = null;
+
+                }
+
+            }
+
+            $orderTotal = max(
+                0,
+                $subtotal - $discountNow
+            );
+
+            $status = 'Pending';
+
+            $os = $conn->prepare("
+                INSERT INTO orders (
+                    TotalAmount,
+                    Status,
+                    CustomerID
+                )
+                VALUES (?, ?, ?)
+            ");
+
+            $os->bind_param(
+                'dsi',
+                $orderTotal,
+                $status,
+                $customerID
+            );
+
+            $os->execute();
+
+            $orderID = $conn->insert_id;
+
+            $os->close();
+
+            $detail = $conn->prepare("
+                INSERT INTO orderdetail (
+                    Quantity,
+                    UnitPrice,
+                    OrderID,
+                    ProductID
+                )
+                VALUES (?, ?, ?, ?)
+            ");
+
+
+            /* Chuan bi cap nhat ton kho */
+
+            $stock = $conn->prepare("
+                UPDATE products
+                SET StockQuantity = StockQuantity - ?
+                WHERE ProductID = ?
+            ");
+
+            /* Luu chi tiet va tru so luong ton kho */
+
+            foreach ($lockedItems as $it) {
+
+                $detail->bind_param(
+                    'idii',
+                    $it['qty'],
+                    $it['price'],
+                    $orderID,
+                    $it['id']
+                );
+
+                $detail->execute();
+
+
+                $stock->bind_param(
+                    'ii',
+                    $it['qty'],
+                    $it['id']
+                );
+
+                $stock->execute();
+
+            }
+
+            $detail->close();
+
+            $stock->close();
+
+            if ($couponNow && $discountNow > 0) {
+
+                $usage = $conn->prepare("
+                    INSERT INTO coupon_usages (
+                        CouponID,
+                        OrderID,
+                        CustomerID,
+                        DiscountAmount
+                    )
+                    VALUES (?, ?, ?, ?)
+                ");
+
+                $usage->bind_param(
+                    'iiid',
+                    $couponNow['CouponID'],
+                    $orderID,
+                    $customerID,
+                    $discountNow
+                );
+
+                $usage->execute();
+
+                $usage->close();
+
+                /* Tang so lan su dung ma giam gia */
+
+                $inc = $conn->prepare("
+                    UPDATE coupons
+                    SET UsedCount = UsedCount + 1
+                    WHERE CouponID = ?
+                ");
+
+                $inc->bind_param(
+                    'i',
+                    $couponNow['CouponID']
+                );
+
+                $inc->execute();
+
+                $inc->close();
+
+            }
+
+            $conn->commit();
+
+            $_SESSION['last_order_id'] = $orderID;
+
+            $started = false;
+
+            /* Lam rong gio hang */
+
+            $_SESSION['cart'] = [];
+
+            unset($_SESSION['coupon_code']);
+
+            /* Chuyen huong dat hang thanh cong */
+
+            redirect(
+                '/order-success.php?id=' . $orderID
+            );
+
+        }
+
+        catch (Throwable $ex) {
+
+            if ($started) {
+
+                $conn->rollback();
+
+            }
+
+            /* Ghi nhat ky loi */
+
+            error_log(
+                'Checkout failed: ' . $ex->getMessage()
+            );
+
+            /* Hien thi thong bao loi */
+
+            $errorMessage = $ex instanceof Exception
+
+                ? $ex->getMessage()
+
+                : 'Không thể hoàn tất đơn hàng. Vui lòng thử lại.';
+
+        }
+
     }
 
-    $sqlUpdateCustomer = "
-        UPDATE customers
-        SET
-            Phone = ?,
-            Address = ?
-        WHERE CustomerID = ?
-    ";
-
-    $stmtUpdateCustomer =
-        $conn->prepare($sqlUpdateCustomer);
-
-    $stmtUpdateCustomer->bind_param(
-        'ssi',
-        $phone,
-        $address,
-        $customerID
-    );
-
-    $stmtUpdateCustomer->execute();
-    $stmtUpdateCustomer->close();
-
-} else {
-
-    $sqlCustomer = "
-        INSERT INTO customers (
-            CustomerName,
-            Address,
-            Phone
-        )
-        VALUES (?, ?, ?)
-    ";
-
-    $stmtCustomer =
-        $conn->prepare($sqlCustomer);
-
-    $stmtCustomer->bind_param(
-        'sss',
-        $customerName,
-        $address,
-        $phone
-    );
-
-    $stmtCustomer->execute();
-
-    $customerID =
-        $conn->insert_id;
-
-    $stmtCustomer->close();
 }
 
-// 6. Tạo đơn hàng
-$status = 'Pending';
-
-$sqlOrder = "
-    INSERT INTO orders (TotalAmount, Status, CustomerID)
-    VALUES (?, ?, ?)
-";
-
-$stmtOrder = $conn->prepare($sqlOrder);
-$stmtOrder->bind_param('dsi', $orderTotal, $status, $customerID);
-$stmtOrder->execute();
-
-$orderID = $conn->insert_id;
-$stmtOrder->close();
-
-// 7. Tạo chi tiết đơn hàng và trừ tồn kho
-$sqlDetail = "
-INSERT INTO orderdetail (Quantity, UnitPrice, OrderID, ProductID)
-VALUES (?, ?, ?, ?)
-";
-$stmtDetail = $conn->prepare($sqlDetail);
-
-$sqlStock = "
-UPDATE products
-SET StockQuantity = StockQuantity - ?
-WHERE ProductID = ?
-";
-$stmtStock = $conn->prepare($sqlStock);
-
-foreach ($orderItems as $item) {
-$quantity = $item['Quantity'];
-$unitPrice = $item['UnitPrice'];
-$productID = $item['ProductID'];
-
-$stmtDetail->bind_param(
-    'idii',
-    $quantity,
-    $unitPrice,
-    $orderID,
-    $productID
-);
-$stmtDetail->execute();
-
-$stmtStock->bind_param('ii', $quantity, $productID);
-$stmtStock->execute();
-}
-
-$stmtDetail->close();
-$stmtStock->close();
-
-$conn->commit();
-$transactionStarted = false;
-
-$_SESSION['cart'] = [];
-
-    header('Location: /order-success.php?id=' . $orderID);
-    exit;
-    } catch (Throwable $e) {
-    if ($transactionStarted) {
-        $conn->rollback();
-    }
-
-$errorMessage = $e->getMessage();
-}
-}
-}
+$pageTitle = 'Thanh toán';
 
 require_once '/var/www/src/includes/frontend/header.php';
+
 require_once '/var/www/src/includes/frontend/navbar.php';
+
 ?>
 
-<div class="container py-4">
-    <h1 class="h3 mb-4">Đặt hàng</h1>
+<main class="page-shell">
 
-    <?php if ($errorMessage !== ''): ?>
-        <div class="alert alert-danger">
-            <?= htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8') ?>
+    <!-- Tieu de trang -->
+
+    <div class="section-heading">
+
+        <div>
+
+            <span class="eyebrow">
+                HOÀN TẤT ĐƠN HÀNG
+            </span>
+
+            <h1>Thanh toán.</h1>
+
+            <p class="muted">
+                Kiểm tra thông tin giao hàng trước khi xác nhận.
+            </p>
+
         </div>
+
+    </div>
+
+    <!-- Hien thi thong bao loi -->
+
+    <?php if ($errorMessage): ?>
+
+        <div class="alert alert-danger">
+
+            <?= e($errorMessage) ?>
+
+        </div>
+
     <?php endif; ?>
 
-    <div class="row g-4">
-        <div class="col-lg-7">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h2 class="h5 mb-3">Thông tin khách hàng</h2>
+    <div class="checkout-layout">
 
-                <?php if ($isLoggedIn): ?>
+        <section class="admin-panel">
 
-    <div class="mb-3">
+            <h2>Thông tin nhận hàng</h2>
 
-        <label class="form-label">
-            Họ và tên
-        </label>
+            <form method="post" class="stack-form">
 
-        <input
-            type="text"
-            class="form-control"
-            value="<?= htmlspecialchars(
-                $customerName
-            ) ?>"
-            readonly
-        >
+                <?= csrf_field() ?>
 
-    </div>
+                <!-- Khach hang chua dang nhap -->
 
-    <div class="mb-3">
+                <?php if (!$isLoggedIn): ?>
 
-        <label class="form-label">
-            Email
-        </label>
+                    <label>
 
-        <input
-            type="email"
-            class="form-control"
-            value="<?= htmlspecialchars(
-                $email
-            ) ?>"
-            readonly
-        >
+                        Họ và tên
 
-    </div>
+                        <input
+                            class="form-control"
+                            name="customer_name"
+                            value="<?= e($customerName) ?>"
+                            required
+                        >
 
-<?php else: ?>
+                    </label>
 
-    <div class="mb-3">
+                    <label>
 
-        <label
-            for="customer_name"
-            class="form-label"
-        >
-            Họ và tên
-        </label>
+                        Email
 
-        <input
-            type="text"
-            class="form-control"
-            id="customer_name"
-            name="customer_name"
-            value="<?= htmlspecialchars(
-                $customerName
-            ) ?>"
-            required
-        >
+                        <input
+                            class="form-control"
+                            type="email"
+                            name="email"
+                            value="<?= e($email) ?>"
+                            required
+                        >
 
-    </div>
+                    </label>
 
-<?php endif; ?>
+                <!-- Khach hang da dang nhap -->
 
-    <div class="mb-3">
-                    <label for="phone" class="form-label">Số điện thoại</label>
+                <?php else: ?>
+
+                    <p class="muted">
+
+                        Đặt hàng với tài khoản
+                        <?= e($email) ?>.
+
+                    </p>
+
+                <?php endif; ?>
+
+                <!-- So dien thoai -->
+
+                <label>
+
+                    Số điện thoại
+
                     <input
-                        type="text"
                         class="form-control"
-                        id="phone"
                         name="phone"
-                        value="<?= htmlspecialchars($phone, ENT_QUOTES, 'UTF-8') ?>"
+                        value="<?= e($phone) ?>"
                         required
                     >
-                </div>
 
-                <div class="mb-3">
-                    <label for="address" class="form-label">Địa chỉ</label>
+                </label>
+
+                <!-- Dia chi giao hang -->
+
+                <label>
+
+                    Địa chỉ giao hàng
+
                     <textarea
                         class="form-control"
-                        id="address"
                         name="address"
                         rows="3"
                         required
-                    ><?= htmlspecialchars($address, ENT_QUOTES, 'UTF-8') ?></textarea>
+                    ><?= e($address) ?></textarea>
+
+                </label>
+
+                <!-- Phuong thuc thanh toan -->
+
+                <div class="payment-note">
+
+                    <strong>
+                        Phương thức thanh toán
+                    </strong>
+
+                    <p>
+                        Thanh toán khi nhận hàng (COD)
+                        · Mô phỏng cho đồ án.
+                    </p>
+
                 </div>
 
-                <button type="submit" name="place_order" class="btn btn-success">
-                    Xác nhận đặt hàng
-                </button>
-            </form>
-        </div>
-    </div>
-</div>
+                <!-- Nut xac nhan dat hang -->
 
-<div class="col-lg-5">
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <h2 class="h5 mb-3">Đơn hàng của bạn</h2>
+                <button
+                    class="ds-button w-100"
+                    type="submit"
+                    name="place_order"
+                >
+
+                    Xác nhận đặt hàng ·
+                    <?= money($total - $discount) ?>
+
+                </button>
+
+            </form>
+
+        </section>
+
+        <aside class="admin-panel order-summary">
+
+            <h2>Đơn hàng của bạn</h2>
+
+            <!-- Danh sach san pham -->
 
             <?php foreach ($cartItems as $item): ?>
-                <div class="d-flex justify-content-between border-bottom py-2">
-                    <div>
-                        <strong>
-                            <?= htmlspecialchars($item['ProductName'], ENT_QUOTES, 'UTF-8') ?>
-                        </strong>
-                        <div class="small text-muted">
-                            <?= (int) $item['Quantity'] ?>
-                            ×
-                            <?= number_format((float) $item['Price'], 0, ',', '.') ?> đ
-                        </div>
-                    </div>
 
-                    <div>
-                        <?= number_format((float) $item['Subtotal'], 0, ',', '.') ?> đ
-                    </div>
+                <div class="summary-item">
+
+                    <span>
+
+                        <?= e($item['ProductName']) ?>
+
+                        × <?= (int) $item['Quantity'] ?>
+
+                    </span>
+
+                    <strong>
+
+                        <?= money($item['Subtotal']) ?>
+
+                    </strong>
+
                 </div>
-        <?php endforeach; ?>
 
-        <div class="d-flex justify-content-between fw-bold fs-5 pt-3">
-            <span>Tổng cộng</span>
-            <span><?= number_format((float) $total, 0, ',', '.') ?> đ</span>
-        </div>
+            <?php endforeach; ?>
 
-        <a href="/cart.php" class="btn btn-outline-secondary mt-3">
-            Quay lại giỏ hàng
-        </a>
-                </div>
+            <!-- Tong tien tam tinh -->
+
+            <div class="summary-item">
+
+                <span>Tạm tính</span>
+
+                <strong>
+
+                    <?= money($total) ?>
+
+                </strong>
+
             </div>
-        </div>
+
+            <!-- Thong tin ma giam gia -->
+
+            <?php if ($coupon): ?>
+
+                <div class="summary-item discount-line">
+
+                    <span>
+
+                        Mã <?= e($coupon['Code']) ?>
+
+                    </span>
+
+                    <strong>
+
+                        −<?= money($discount) ?>
+
+                    </strong>
+
+                </div>
+
+            <?php endif; ?>
+
+            <!-- Tong tien thanh toan -->
+
+            <div class="summary-total">
+
+                <span>Tổng thanh toán</span>
+
+                <strong>
+
+                    <?= money($total - $discount) ?>
+
+                </strong>
+
+            </div>
+
+            <!-- Quay lai gio hang -->
+
+            <a class="text-link" href="/cart.php">
+
+                ← Quay lại giỏ hàng
+
+            </a>
+
+        </aside>
+
     </div>
-</div>
+
+</main>
 
 <?php
+
 require_once '/var/www/src/includes/frontend/footer.php';
+
+?>
