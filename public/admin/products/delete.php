@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 
 // Dùng __DIR__ để xác định chính xác đường dẫn tuyệt đối đến file database.php
@@ -7,6 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: /admin/products/');
     exit;
 }
+verify_csrf();
 
 $productID = isset($_POST['id']) ? (int) $_POST['id'] : 0;
 

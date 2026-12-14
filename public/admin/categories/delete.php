@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 
 require_once '/var/www/src/config/database.php';
@@ -6,6 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: /admin/categories/');
     exit;
 }
+verify_csrf();
 
 $categoryID = isset($_POST['id'])
     ? (int) $_POST['id']

@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 $pageTitle = 'Thêm sản phẩm mới';
 
@@ -10,6 +11,7 @@ $categories = $conn->query("SELECT CategoryID, CategoryName FROM categories ORDE
 $suppliers  = $conn->query("SELECT SupplierID, SupplierName FROM suppliers ORDER BY SupplierName ASC");
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
     // 1. Nhận dữ liệu Form
     $productCode   = trim($_POST['ProductCode'] ?? '');
     $productName   = trim($_POST['ProductName'] ?? '');
@@ -158,6 +160,7 @@ require_once '/var/www/src/includes/admin/navbar.php';
                     <?php endif; ?>
 
                     <form method="post" enctype="multipart/form-data">
+<?= csrf_field() ?>
 
                         <div class="row mb-3">
                             <div class="col-md-6">

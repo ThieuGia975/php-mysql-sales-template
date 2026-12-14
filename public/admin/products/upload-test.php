@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 $pageTitle = 'Kiểm tra Upload & Validation File';
 
@@ -11,6 +12,7 @@ require_once '/var/www/src/includes/admin/navbar.php';
 
     <!-- Form upload file bắt buộc phải có enctype="multipart/form-data" -->
     <form method="post" enctype="multipart/form-data">
+<?= csrf_field() ?>
         <div class="mb-3">
             <label for="productImage" class="form-label fw-bold">
                 Chọn ảnh sản phẩm (Tối đa 2MB, chấp nhận JPG, PNG, WebP)

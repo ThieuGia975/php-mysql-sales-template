@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 
 $pageTitle = 'Thêm danh mục';
@@ -6,6 +7,7 @@ require_once '/var/www/src/config/database.php';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
 
     $categoryName = trim($_POST['category_name'] ?? '');
     $description = trim($_POST['description'] ?? '');
@@ -62,6 +64,7 @@ require_once '/var/www/src/includes/admin/navbar.php';
 
     <?php endif; ?>
     <form method="post">
+<?= csrf_field() ?>
 
         <div class="mb-3">
             <label for="categoryName" class="form-label">

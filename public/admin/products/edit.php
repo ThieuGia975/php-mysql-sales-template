@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 
 $pageTitle = 'Sửa sản phẩm';
@@ -38,6 +39,7 @@ $suppliers = $conn->query($sqlSuppliers);
 
 // 5. Xử lý khi người dùng submit Form (POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
 
     $productCode = trim($_POST['product_code'] ?? '');
     $productName = trim($_POST['product_name'] ?? '');
@@ -141,6 +143,7 @@ require_once '/var/www/src/includes/admin/navbar.php';
             <?php endif; ?>
 
             <form method="post" class="card card-body shadow-sm">
+<?= csrf_field() ?>
                 <div class="mb-3">
                     <label for="product_code" class="form-label">Mã sản phẩm (*)</label>
                     <input type="text" class="form-control" id="product_code" name="product_code" 

@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 
 $pageTitle = 'Sửa danh mục';
@@ -44,6 +45,7 @@ if (!$category) {
  * Xử lý khi người dùng gửi form
  */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
 
     $categoryName = trim($_POST['category_name'] ?? '');
     $description = trim($_POST['description'] ?? '');
@@ -103,6 +105,7 @@ require_once '/var/www/src/includes/admin/navbar.php';
     <?php endif; ?>
 
     <form method="post">
+<?= csrf_field() ?>
 
         <div class="mb-3">
 
