@@ -1,0 +1,31 @@
+.container{max-width:1200px}
+.page-shell{max-width:1200px;
+    margin:0 auto;
+    padding:76px 24px 96px
+}
+.product-section{
+    max-width:1200px;
+    margin:0 auto;
+    padding:72px 24px 100px
+}
+.section-heading{
+    display:flex;
+    align-items:end;
+    justify-content:space-between;
+    gap:24px;
+    margin-bottom:32px
+}
+.section-heading h2{margin-bottom:10px}
+.section-heading p{margin:0}
+.text-link{
+    font-weight:6500;
+    color:var(--ds-primary)
+}
+.text-link:hover{color:var(--ds-primary-dark)}
+.empty-state{
+    padding:52px 24px;
+    text-align:center;
+    background:var(--ds-soft);
+    border-radius:var(--ds-radius);
+    color:var(--ds-muted)
+}
