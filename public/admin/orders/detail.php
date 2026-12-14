@@ -1,3 +1,4 @@
+<?php require_once '/var/www/src/config/admin-auth.php'; ?>
 <?php
 
 $pageTitle = 'Chi tiết đơn hàng';
@@ -21,6 +22,7 @@ $sqlOrder = "
         o.Status,
         c.CustomerName,
         c.ContactName,
+        c.Phone,
         c.Address,
         c.City,
         c.PostalCode,
@@ -73,6 +75,7 @@ $allowedTransitions = [
  */
 if ($_SERVER['REQUEST_METHOD'] === 'POST'
     && isset($_POST['update_status'])) {
+    verify_csrf();
 
     $newStatus = $_POST['status'] ?? '';
 
@@ -350,6 +353,7 @@ require_once '/var/www/src/includes/admin/navbar.php';
                         <hr>
 
                         <form method="post">
+<?= csrf_field() ?>
 
                             <div class="mb-3">
 
@@ -436,6 +440,13 @@ require_once '/var/www/src/includes/admin/navbar.php';
                         <strong>Người liên hệ:</strong>
                         <?= htmlspecialchars(
                             $order['ContactName'] ?? ''
+                        ) ?>
+                    </p>
+
+                    <p>
+                        <strong>Điện thoại:</strong>
+                        <?= htmlspecialchars(
+                            $order['Phone'] ?? ''
                         ) ?>
                     </p>
 
