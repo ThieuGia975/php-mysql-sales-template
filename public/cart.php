@@ -1,9 +1,10 @@
 <?php
 
-require_once '/var/www/src/config/session.php';
+require_once '/var/www/src/config/app.php';
 require_once '/var/www/src/config/database.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
 
     if (isset($_POST['update_cart'])) {
 
@@ -133,6 +134,34 @@ if (!empty($cart)) {
     }
 }
 
+
+if ($_SERVER['REQUEST_METHOD']==='POST' && (isset($_POST['apply_coupon']) || isset($_POST['remove_coupon']))) {
+    require_once '/var/www/src/config/app.php';
+    verify_csrf();
+    if (isset($_POST['remove_coupon'])) { unset($_SESSION['coupon_code']); }
+    else {
+        $code=strtoupper(trim($_POST['coupon_code']??''));
+        $st=$conn->prepare("SELECT CouponID,Code,DiscountType,DiscountValue,MinOrderAmount,MaxDiscount FROM coupons WHERE Code=? AND IsActive=1 AND (StartsAt IS NULL OR StartsAt<=NOW()) AND (ExpiresAt IS NULL OR ExpiresAt>=NOW()) AND (UsageLimit IS NULL OR UsedCount<UsageLimit)");
+        $st->bind_param('s',$code);$st->execute();$coupon=$st->get_result()->fetch_assoc();
+        if($coupon && $totalAmount >= (float)$coupon['MinOrderAmount']) $_SESSION['coupon_code']=$code;
+        else unset($_SESSION['coupon_code']);
+    }
+    header('Location: /cart.php');exit;
+}
+
+
+$coupon = null; $discountAmount = 0;
+if (!empty($_SESSION['coupon_code'])) {
+    $code=$_SESSION['coupon_code'];
+    $st=$conn->prepare("SELECT CouponID,Code,DiscountType,DiscountValue,MinOrderAmount,MaxDiscount FROM coupons WHERE Code=? AND IsActive=1 AND (StartsAt IS NULL OR StartsAt<=NOW()) AND (ExpiresAt IS NULL OR ExpiresAt>=NOW()) AND (UsageLimit IS NULL OR UsedCount<UsageLimit)");
+    $st->bind_param('s',$code);$st->execute();$coupon=$st->get_result()->fetch_assoc();
+    if($coupon && $totalAmount >= (float)$coupon['MinOrderAmount']) {
+        $discountAmount=$coupon['DiscountType']==='percent' ? $totalAmount*(float)$coupon['DiscountValue']/100 : (float)$coupon['DiscountValue'];
+        if($coupon['MaxDiscount']!==null)$discountAmount=min($discountAmount,(float)$coupon['MaxDiscount']);
+        $discountAmount=min($discountAmount,$totalAmount);
+    } else { unset($_SESSION['coupon_code']); $coupon=null; }
+}
+
 $pageTitle = 'Giỏ hàng';
 
 require_once '/var/www/src/includes/frontend/header.php';
@@ -173,6 +202,15 @@ require_once '/var/www/src/includes/frontend/navbar.php';
 
         </div>
     <?php else: ?>
+
+        <div class="coupon-box my-3">
+            <?php if ($coupon): ?>
+                <div><strong><?= e($coupon['Code']) ?></strong> · Đã áp dụng mã giảm giá</div>
+                <form method="post"><?= csrf_field() ?><button class="text-button" name="remove_coupon" value="1">Gỡ mã</button></form>
+            <?php else: ?>
+                <form method="post" class="coupon-form"><?= csrf_field() ?><label for="coupon_code">Mã giảm giá</label><input id="coupon_code" name="coupon_code" class="form-control" placeholder="Nhập mã ưu đãi"><button class="btn btn-outline-primary" name="apply_coupon" value="1">Áp dụng</button></form>
+            <?php endif; ?>
+        </div>
         <div
             class="d-flex justify-content-end mt-3"
         >
@@ -186,6 +224,7 @@ require_once '/var/www/src/includes/frontend/navbar.php';
     </div>
 
         <form method="post" action="/cart.php">
+            <?= csrf_field() ?>
 
             <div class="table-responsive">
 
@@ -333,20 +372,24 @@ require_once '/var/www/src/includes/frontend/navbar.php';
 
                     <tfoot>
 
+                        <?php if ($discountAmount > 0): ?>
+                        <tr><th colspan="3" class="text-end">Giảm giá (<?= e($coupon['Code'] ?? '') ?>)</th><th class="text-end text-success">−<?= number_format($discountAmount, 0, ',', '.') ?> đ</th><th></th></tr>
+                        <?php endif; ?>
+
                         <tr>
 
                             <th
                                 colspan="3"
                                 class="text-end"
                             >
-                                Tổng cộng
+                                Tổng thanh toán
                             </th>
 
                             <th class="text-end fs-5">
 
                                 <?=
                                     number_format(
-                                        $totalAmount,
+                                        max(0, $totalAmount - $discountAmount),
                                         0,
                                         ',',
                                         '.'
