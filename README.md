@@ -372,7 +372,3 @@ Nếu nhánh chưa có upstream, dùng `git push -u origin HEAD`. Không commit 
 - Tài khoản nhân viên `staff_accounts` chưa liên kết với hồ sơ `employees`; chưa có chấm công, ca làm hoặc quản lý mua hàng nhà cung cấp đầy đủ.
 - Cần rà soát bảo mật các CRUD cũ, HTTPS, upload, phân quyền và đổi mật khẩu demo trước triển khai thực tế.
 - Chưa xác nhận kiểm thử tích hợp Docker/MySQL và giao diện trên máy người dùng; checklist trên là các bước cần thực hiện, không phải kết quả đã đạt.
-
-## 12. Tài liệu bổ sung
-
-Xem thư mục `docs/` để tham khảo Design System, hướng dẫn nâng cấp và ghi chú V4/V5. Hướng dẫn cài đặt trong README này sử dụng Docker Compose trực tiếp, không yêu cầu `run-windows.ps1`.
