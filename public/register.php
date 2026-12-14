@@ -1,6 +1,6 @@
 <?php
 
-require_once '/var/www/src/config/session.php';
+require_once '/var/www/src/config/app.php';
 require_once '/var/www/src/config/database.php';
 
 $pageTitle = 'Đăng ký tài khoản';
@@ -11,6 +11,8 @@ $email = '';
 $errorMessage = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once '/var/www/src/config/app.php';
+    verify_csrf();
 
     $customerName =
         trim($_POST['customer_name'] ?? '');
@@ -149,6 +151,7 @@ require_once '/var/www/src/includes/frontend/navbar.php';
             <?php endif; ?>
 
             <form method="post">
+                <?= csrf_field() ?>
 
                 <div class="mb-3">
                     <label
