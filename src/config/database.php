@@ -1,19 +1,21 @@
 <?php
 
-$host = 'db';
-$database = getenv('MYSQL_DATABASE');
-$username = getenv('MYSQL_USER');
-$password = getenv('MYSQL_PASSWORD');
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-$conn = new mysqli(
-    $host,
-    $username,
-    $password,
-    $database
-);
+$host=getenv('MYSQL_HOST')?:'db';
+$database=getenv('MYSQL_DATABASE')?:'ql_banhang';
+$username=getenv('MYSQL_USER')?:'appuser';
+$password=getenv('MYSQL_PASSWORD')?:'';
 
-if ($conn->connect_error) {
-    die('Kết nối cơ sở dữ liệu thất bại: ' . $conn->connect_error);
+try 
+{ 
+    $conn=new mysqli($host,$username,$password,$database); 
+    $conn->set_charset('utf8mb4'); 
 }
 
-$conn->set_charset('utf8mb4');
+catch (mysqli_sql_exception $ex) 
+{
+    error_log('Database connection failed: '.$ex->getMessage()); 
+    http_response_code(503); 
+    exit('Không thể kết nối cơ sở dữ liệu. Vui lòng kiểm tra cấu hình và thử lại.'); 
+}
