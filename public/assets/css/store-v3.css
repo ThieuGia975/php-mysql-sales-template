@@ -1,0 +1,203 @@
+.store-intro,
+.store-categories,
+.store-banner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 32px 28px;
+}
+
+.store-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    padding-top: 72px;
+}
+
+.store-intro h1 {
+    font-size: clamp(36px, 5vw, 64px);
+    letter-spacing: -0.055em;
+    line-height: 1.05;
+    max-width: 850px;
+}
+
+.store-intro h1 span {
+    color: #6e6e73;
+}
+
+.store-intro aside {
+    display: grid;
+    gap: 12px;
+    min-width: 190px;
+}
+
+.store-categories {
+    display: flex;
+    overflow: auto;
+    gap: 30px;
+}
+
+.store-categories a {
+    min-width: 120px;
+    text-align: center;
+    color: #1d1d1f;
+    text-decoration: none;
+}
+
+.store-categories img,
+.category-fallback {
+    display: block;
+    width: 120px;
+    height: 92px;
+    object-fit: contain;
+    margin: auto auto 12px;
+    mix-blend-mode: multiply;
+}
+
+.store-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border-radius: 28px;
+    min-height: 300px;
+    gap: 24px;
+    margin-bottom: 30px;
+}
+
+.store-banner h2 {
+    font-size: clamp(28px, 4vw, 48px);
+    letter-spacing: -0.045em;
+}
+
+.store-banner img {
+    width: 44%;
+    max-height: 300px;
+    object-fit: contain;
+}
+
+.product-card {
+    border: 0 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 4px 20px #0000000a;
+    transition: transform 0.2s;
+}
+
+.product-card:hover {
+    transform: translateY(-4px);
+}
+
+.ds-admin {
+    background: #f5f6f6 !important;
+}
+
+.ds-admin .admin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: white;
+}
+
+.ds-admin .metric-card,
+.ds-admin .admin-panel {
+    border: 1px solid #e9e9ef;
+    border-radius: 18px;
+    box-shadow: none;
+    background: #fff;
+}
+
+.ds-admin .metric-card strong {
+    color: #111;
+    font-size: clamp(20px, 2vw, 30px);
+}
+
+.ds-admin .ds-button {
+    background: #4b5ff9;
+    color: white;
+}
+
+.ds-admin .admin-nav a {
+    border-radius: 10px;
+    color: #56504e;
+}
+
+.ds-admin .admin-nav a:hover {
+    background: #e9ebff;
+    color: #0715ff;
+}
+
+.ds-admin .admin-page-heading h1 {
+    letter-spacing: -0.04em;
+}
+
+.ds-admin .admin-nav {
+    background: #fff;
+}
+
+.ds-admin .admin-nav-inner {
+    gap: 8px;
+}
+
+.ds-admin .admin-main {
+    max-width: none;
+}
+
+.ds-admin .admin-footer {
+    color: #777;
+}
+
+@media (min-width: 1000px) {
+
+    .ds-admin .admin-nav {
+        position: fixed;
+        left: 0;
+        top: 72px;
+        bottom: 0;
+        width: 220px;
+        overflow: auto;
+        border-right: 1px solid #eee;
+    }
+
+    .ds-admin .admin-nav-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 24px 14px;
+    }
+
+    .ds-admin .admin-nav a {
+        display: block;
+        padding: 12px 16px;
+    }
+
+    .ds-admin .admin-main,
+    .ds-admin .admin-footer {
+        margin-left: 220px;
+        width: calc(100% - 220px);
+        padding-left: 32px;
+        padding-right: 32px;
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .store-intro,
+    .store-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .store-banner {
+        margin: 12px;
+    }
+
+    .store-banner img {
+        width: 100%;
+    }
+
+    .store-intro {
+        padding-top: 36px;
+    }
+
+}
