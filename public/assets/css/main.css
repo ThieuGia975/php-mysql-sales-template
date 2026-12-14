@@ -1,0 +1,98 @@
+
+/* ==================================================
+   1. IMPORT - NHUNG CAC FILE CSS
+================================================== */
+
+@import url("./variables.css");
+@import url("./reset.css");
+@import url("./typography.css");
+@import url("./layout.css");
+@import url("./components.css");
+@import url("./header.css");
+@import url("./footer.css");
+@import url("./responsive.css");
+
+.order-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+}
+
+.order-stats a {
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+}
+
+.order-stats strong {
+    font-size: 2rem;
+}
+
+.order-card {
+    margin-bottom: 20px;
+}
+
+.order-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.order-actions .form-control,
+.order-actions .form-select {
+    flex: 1;
+    min-width: 160px;
+}
+
+.order-line {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid #ddd;
+}
+
+.order-line div {
+    flex: 1;
+}
+
+.order-line img {
+    width: 76px;
+    height: 76px;
+    object-fit: contain;
+}
+
+.order-status,
+.order-step {
+    padding: 10px 14px;
+    background: #f1f1f3;
+    border-radius: 12px;
+}
+
+.order-step.done {
+    background: #e3f2e7;
+    color: #17643a;
+}
+
+@media (max-width: 650px) {
+
+    .order-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media print {
+
+    .site-header,
+    footer,
+    .order-actions,
+    button {
+        display: none !important;
+    }
+
+}
