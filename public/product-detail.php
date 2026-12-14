@@ -1,5 +1,5 @@
 <?php
-require_once '/var/www/src/config/session.php';
+require_once '/var/www/src/config/app.php';
 require_once '/var/www/src/config/database.php';
 //kiểm tra sản phẩm tồn tại
 $productID = isset($_GET['id'])
@@ -53,8 +53,8 @@ $stmt->close();
 //Xử lý thêm sản phẩm vào giỏ hàng
 $cartMessage = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST'
-    && isset($_POST['add_to_cart'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_to_cart'])) {
+    verify_csrf();
 
     $quantity = isset($_POST['quantity'])
         ? (int) $_POST['quantity']
@@ -122,7 +122,27 @@ while ($image = $imageResult->fetch_assoc()) {
 $imageResult->free();
 $stmtImages->close();
 ?>
+<?php
 
+if ($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['submit_review'])) {
+    if (empty($_SESSION['customer_id'])) { $_SESSION['redirect_after_login']=$_SERVER['REQUEST_URI']??'/'; header('Location: /login.php'); exit; }
+    verify_csrf();
+    $rating=max(1,min(5,(int)($_POST['rating']??5)));
+    $reviewTitle=trim($_POST['review_title']??''); $reviewContent=trim($_POST['review_content']??'');
+    $reviewStmt=$conn->prepare("INSERT INTO reviews(ProductID,CustomerID,Rating,ReviewTitle,ReviewContent) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE Rating=VALUES(Rating),ReviewTitle=VALUES(ReviewTitle),ReviewContent=VALUES(ReviewContent),IsApproved=1,CreatedAt=CURRENT_TIMESTAMP");
+    $reviewStmt->bind_param('iisss',$productID,$_SESSION['customer_id'],$rating,$reviewTitle,$reviewContent);$reviewStmt->execute();
+    header('Location: /product-detail.php?id='.$productID.'#reviews');exit;
+}
+$reviewStmt=$conn->prepare("SELECT r.Rating,r.ReviewTitle,r.ReviewContent,r.CreatedAt,c.CustomerName FROM reviews r JOIN customers c ON c.CustomerID=r.CustomerID WHERE r.ProductID=? AND r.IsApproved=1 ORDER BY r.CreatedAt DESC");
+$reviewStmt->bind_param('i',$productID);$reviewStmt->execute();$reviews=$reviewStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$wishlisted=false;
+if(!empty($_SESSION['customer_id'])){$w=$conn->prepare("SELECT WishlistID FROM wishlists WHERE CustomerID=? AND ProductID=?");$w->bind_param('ii',$_SESSION['customer_id'],$productID);$w->execute();$wishlisted=(bool)$w->get_result()->fetch_assoc();}
+$relatedStmt=$conn->prepare("SELECT p.ProductID,p.ProductName,p.Price,(SELECT ImageFile FROM product_images i WHERE i.ProductID=p.ProductID AND i.IsPrimary=1 LIMIT 1) ImageFile FROM products p WHERE p.CategoryID=(SELECT CategoryID FROM products WHERE ProductID=?) AND p.ProductID<>? AND p.IsActive=1 ORDER BY p.ProductID DESC LIMIT 4");
+$relatedStmt->bind_param('ii',$productID,$productID);$relatedStmt->execute();$relatedProducts=$relatedStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$pageTitle=$product['ProductName'];
+require_once '/var/www/src/includes/frontend/header.php';
+require_once '/var/www/src/includes/frontend/navbar.php';
+?>
 
 <main class="container py-5">
 
@@ -332,6 +352,7 @@ $stmtImages->close();
             <?php if ((int) $product['StockQuantity'] > 0): ?>
 
                 <form method="post" class="mb-4">
+                    <?= csrf_field() ?>
 
                     <div class="row g-3 align-items-end">
 
@@ -381,6 +402,17 @@ $stmtImages->close();
 
             <?php endif; ?>
 
+
+            <?php if (!empty($_SESSION['customer_id'])): ?>
+            <form method="post" action="/wishlist.php" class="mb-3">
+                <?= csrf_field() ?>
+                <input type="hidden" name="product_id" value="<?= (int)$productID ?>">
+                <button class="btn btn-outline-secondary" type="submit"><?= $wishlisted ? 'Đã lưu · Bỏ lưu yêu thích' : '♡ Lưu vào yêu thích' ?></button>
+            </form>
+            <?php else: ?>
+            <a class="btn btn-outline-secondary mb-3" href="/login.php">♡ Đăng nhập để lưu yêu thích</a>
+            <?php endif; ?>
+
 <!-- Mô tả sản phẩm-->
             <?php if (!empty($product['Description'])): ?>
 
@@ -404,6 +436,19 @@ $stmtImages->close();
 
     </div>
 
+
+<?php if(!empty($relatedProducts)): ?>
+<section class="product-section"><div class="section-heading"><div><span class="eyebrow">KHÁM PHÁ THÊM</span><h2>Có thể bạn cũng thích.</h2></div></div><div class="product-grid"><?php foreach($relatedProducts as $rp): ?><article class="product-card"><a class="product-image" href="/product-detail.php?id=<?=(int)$rp['ProductID']?>"><?php if($rp['ImageFile']): ?><img loading="lazy" src="/uploads/products/<?=rawurlencode($rp['ImageFile'])?>" alt="<?=e($rp['ProductName'])?>"><?php endif; ?></a><div class="product-info"><h3><a href="/product-detail.php?id=<?=(int)$rp['ProductID']?>"><?=e($rp['ProductName'])?></a></h3><strong><?=money($rp['Price'])?></strong></div></article><?php endforeach; ?></div></section>
+<?php endif; ?>
+<section class="review-section page-shell" id="reviews">
+ <div class="section-heading"><div><span class="eyebrow">CỘNG ĐỒNG</span><h2>Đánh giá sản phẩm.</h2><p class="muted"><?= count($reviews) ?> đánh giá</p></div></div>
+ <?php if(!empty($_SESSION['customer_id'])): ?>
+ <form method="post" class="review-form"><?= csrf_field() ?><input type="hidden" name="submit_review" value="1">
+ <label>Đánh giá<select class="form-select" name="rating"><option value="5">★★★★★ — Rất hài lòng</option><option value="4">★★★★ — Hài lòng</option><option value="3">★★★ — Bình thường</option><option value="2">★★ — Chưa tốt</option><option value="1">★ — Không hài lòng</option></select></label>
+ <label>Tiêu đề<input class="form-control" name="review_title" maxlength="160"></label><label>Nhận xét<textarea class="form-control" name="review_content" rows="3" maxlength="2000"></textarea></label><button class="ds-button">Gửi đánh giá</button></form>
+ <?php else: ?><p class="muted">Đăng nhập để gửi đánh giá sản phẩm.</p><?php endif; ?>
+ <div class="review-list"><?php foreach($reviews as $r): ?><article><div class="review-rating"><?= str_repeat('★',(int)$r['Rating']) ?><?= str_repeat('☆',5-(int)$r['Rating']) ?></div><strong><?= e($r['ReviewTitle'] ?: 'Đánh giá sản phẩm') ?></strong><p><?= nl2br(e($r['ReviewContent'])) ?></p><small class="muted"><?= e($r['CustomerName']) ?> · <?= e($r['CreatedAt']) ?></small></article><?php endforeach; ?><?php if(!$reviews): ?><p class="muted">Sản phẩm chưa có đánh giá.</p><?php endif; ?></div>
+</section>
 </main>
 
 <?php
