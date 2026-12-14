@@ -1,6 +1,6 @@
 <?php
 
-require_once '/var/www/src/config/session.php';
+require_once '/var/www/src/config/app.php';
 require_once '/var/www/src/config/database.php';
 
 $pageTitle = 'Đăng nhập';
@@ -14,6 +14,8 @@ $email = '';
 $errorMessage = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once '/var/www/src/config/app.php';
+    verify_csrf();
 
     $email =
         trim($_POST['email'] ?? '');
@@ -80,7 +82,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['customer_name'] =
                 $customer['CustomerName'];
 
-            header('Location: /');
+            header('Location: ' . ($_SESSION['redirect_after_login'] ?? '/'));
+            unset($_SESSION['redirect_after_login']);
             exit;
 
         } else {
@@ -124,6 +127,7 @@ require_once '/var/www/src/includes/frontend/navbar.php';
             <?php endif; ?>
 
             <form method="post">
+                <?= csrf_field() ?>
 
                 <div class="mb-3">
 
