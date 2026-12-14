@@ -16,7 +16,7 @@ if ($orderID <= 0) {
 
 $sqlOrder = "
     SELECT
-        o.OrderID,
+        o.OrderID, o.CustomerID,
         o.OrderDate,
         o.TotalAmount,
         o.Status,
@@ -36,7 +36,7 @@ $order = $orderResult->fetch_assoc();
 $orderResult->free();
 $stmtOrder->close();
 
-if (!$order) {
+if (!$order || ((int)($_SESSION['last_order_id'] ?? 0) !== $orderID && (empty($_SESSION['customer_id']) || (int)$_SESSION['customer_id'] !== (int)$order['CustomerID']))) {
     header('Location: /');
     exit;
 }
