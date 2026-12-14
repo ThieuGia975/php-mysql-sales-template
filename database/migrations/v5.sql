@@ -1,0 +1,5 @@
+SET NAMES utf8mb4;
+UPDATE orders o JOIN (SELECT OrderID,SUM(Quantity*UnitPrice) subtotal FROM orderdetail GROUP BY OrderID) d ON d.OrderID=o.OrderID LEFT JOIN (SELECT OrderID,SUM(DiscountAmount) discount FROM coupon_usages GROUP BY OrderID) c ON c.OrderID=o.OrderID SET o.TotalAmount=GREATEST(0,d.subtotal-COALESCE(c.discount,0)) WHERE o.TotalAmount=0 AND d.subtotal>COALESCE(c.discount,0);
+UPDATE staff_accounts SET FullName='Nhân viên bán hàng' WHERE Email='staff@applecommerce.local' AND FullName LIKE '%Ã%';
+UPDATE staff_accounts SET FullName='Nhân viên kho' WHERE Email='warehouse@applecommerce.local' AND FullName LIKE '%Ã%';
+CREATE TABLE IF NOT EXISTS stock_movements (MovementID BIGINT AUTO_INCREMENT PRIMARY KEY, ProductID INT NOT NULL, MovementType ENUM('in','out','adjust') NOT NULL, QuantityDelta INT NOT NULL, BeforeQty INT NOT NULL, AfterQty INT NOT NULL, ReferenceCode VARCHAR(100) NOT NULL, Note VARCHAR(500) NOT NULL, Actor VARCHAR(190) NOT NULL, CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(ProductID,CreatedAt)) CHARACTER SET utf8mb4;
