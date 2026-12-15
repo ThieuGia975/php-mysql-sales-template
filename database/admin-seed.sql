@@ -1,1 +1,0 @@
-INSERT INTO admins(FullName,Email,PasswordHash,IsActive) VALUES('Quản trị viên','admin@applecommerce.local','$2y$12$mvw3jNTLCO4V/fxNol7kQuNDQz1ME.of89qARtP9g/rpFb02g103W',1) ON DUPLICATE KEY UPDATE Email=VALUES(Email);

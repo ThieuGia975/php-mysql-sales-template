@@ -769,7 +769,6 @@ require_once '/var/www/src/includes/frontend/navbar.php';
 
                     <p>
                         Thanh toán khi nhận hàng (COD)
-                        · Mô phỏng cho đồ án.
                     </p>
 
                 </div>

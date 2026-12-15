@@ -11,7 +11,7 @@ $customerName = $_SESSION['customer_name'] ?? '';
     <nav class="site-nav container">
 
         <a class="brand-mark" href="/">
-            <span>commerce</span>
+            <span>Sales Management</span>
         </a>
 
         <button class="mobile-nav-toggle"

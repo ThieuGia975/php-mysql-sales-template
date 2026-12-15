@@ -1,4 +1,3 @@
-
 <?php
 
 require_once '/var/www/src/config/admin-auth.php';

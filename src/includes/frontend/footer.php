@@ -3,7 +3,7 @@
     <div class="footer-main">
         <div>
             <a class="brand-mark brand-light" href="/">
-                <span>commerce</span>
+                <span>Sales Management</span>
             </a>
 
             <p>

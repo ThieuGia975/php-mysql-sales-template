@@ -136,7 +136,7 @@ require_once '/var/www/src/includes/frontend/header.php';
 
         <a class="brand-mark" href="/">
 
-             <span>commerce</span>
+             <span>Sales Management</span>
 
         </a>
 
@@ -211,12 +211,6 @@ require_once '/var/www/src/includes/frontend/header.php';
 
         <!-- Huong dan tai khoan khoi tao -->
 
-        <p class="small muted mt-3">
-
-            Tài khoản khởi tạo trong README.
-            Đổi mật khẩu trước khi triển khai thật.
-
-        </p>
 
     </section>
 

@@ -69,3 +69,43 @@ VALUES
     (2, 450000.00, 1, 3),
     (1, 18500000.00, 2, 2),
     (2, 450000.00, 3, 3);
+
+-- Demo accounts and coupon
+INSERT INTO coupons(Code,Description,DiscountType,DiscountValue,MinOrderAmount,MaxDiscount,ExpiresAt,UsageLimit,IsActive)
+VALUES('WELCOME10','Giảm 10% cho đơn hàng từ 500.000₫','percent',10,500000,150000,'2027-12-31 23:59:59',1000,1)
+ON DUPLICATE KEY UPDATE Code=VALUES(Code);
+
+INSERT INTO admins(FullName,Email,PasswordHash,IsActive) VALUES('Quản trị viên','admin@applecommerce.local','$2y$12$mvw3jNTLCO4V/fxNol7kQuNDQz1ME.of89qARtP9g/rpFb02g103W',1) ON DUPLICATE KEY UPDATE Email=VALUES(Email);
+INSERT INTO staff_accounts(FullName,Email,PasswordHash,Role) VALUES('Nhân viên bán hàng','staff@applecommerce.local','$2y$12$DDaZOvO8ywvElmNX4LQzGOzb9sVgmLfhDIEV4IZCYqoDq9eUaURo6','sales') ON DUPLICATE KEY UPDATE Email=VALUES(Email);
+INSERT INTO staff_accounts(FullName,Email,PasswordHash,Role) VALUES('Nhân viên kho','warehouse@applecommerce.local','$2y$12$ooJYPpsTikvXrw6tZyaiQOJH/VUj3grgFF6mPsHE7vn75ZXgylR3u','warehouse') ON DUPLICATE KEY UPDATE Email=VALUES(Email);
+INSERT INTO customers(CustomerName,Email,PasswordHash,Phone) VALUES('Khách hàng Demo','customer@applecommerce.local','$2y$12$ERroASgkqVrKLHwpWrYkSuGD4vPWkJFkuzvvzQdHBogo3mGyZrLSq','0901234567') ON DUPLICATE KEY UPDATE Email=VALUES(Email);
+
+-- Calculate sample order totals
+UPDATE orders AS o
+JOIN (
+    SELECT
+        OrderID,
+        SUM(Quantity * UnitPrice) AS subtotal
+    FROM orderdetail
+    GROUP BY OrderID
+) AS d
+    ON d.OrderID = o.OrderID
+
+LEFT JOIN (
+    SELECT
+        OrderID,
+        SUM(DiscountAmount) AS discount
+    FROM coupon_usages
+    GROUP BY OrderID
+) AS c
+    ON c.OrderID = o.OrderID
+
+SET
+    o.TotalAmount = GREATEST(
+        0,
+        d.subtotal - COALESCE(c.discount, 0)
+    )
+
+WHERE
+    o.TotalAmount = 0
+    AND d.subtotal > COALESCE(c.discount, 0);

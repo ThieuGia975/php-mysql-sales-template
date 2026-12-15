@@ -3,7 +3,7 @@
 require_once '/var/www/src/config/app.php';
 require_once '/var/www/src/config/database.php';
 
-$pageTitle = 'Apple Commerce — Mua sắm tinh giản';
+$pageTitle = 'Sales Management — Mua sắm tinh giản';
 
 $cats = $conn->query("
     SELECT
@@ -334,7 +334,7 @@ require_once '/var/www/src/includes/frontend/navbar.php';
         <div>
 
             <span class="eyebrow">
-                APPLE COMMERCE
+                SALES MANAGEMENT
             </span>
 
             <h2>
